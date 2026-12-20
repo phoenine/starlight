@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.mypy_cache/
+__pycache__/
+*.pyc
+raw-assets/
+.DS_Store
+Thumbs.db
