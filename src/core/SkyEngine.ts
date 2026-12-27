@@ -47,6 +47,7 @@ export class SkyEngine {
   private photoMode = false;
   private lastFocus: CameraFocus = 'full';
   private lastCharHeight = 1.0;
+  private anchor = new THREE.Vector3();
 
   // Sparkle burst effect on outfit swap
   private sparkleGroup = new THREE.Group();
@@ -74,7 +75,7 @@ export class SkyEngine {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.88;
+    this.renderer.toneMappingExposure = 0.58;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
 
@@ -85,9 +86,19 @@ export class SkyEngine {
 
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(width, height),
-      0.34, // strength — soft dreamy halo without blowing out white hair/sky
+      0.22, // strength — soft dreamy halo without blowing out white hair/sky
       0.55, // radius
       1.05  // threshold — strictly above LDR 1.0 so white surfaces never white-out
+    );
+    // A single non-finite HDR sample can spread across the frame through
+    // the bloom blur pyramid. Test the exponent bits directly since ANGLE
+    // can optimize away isnan() on Windows even for HDR texture samples.
+    const highPass = this.bloomPass.materialHighPassFilter;
+    highPass.fragmentShader = highPass.fragmentShader.replace(
+      'float v = luminance( texel.xyz );',
+      `uvec4 exponentBits = floatBitsToUint(texel) & uvec4(0x7f800000u);
+       if (any(equal(exponentBits, uvec4(0x7f800000u)))) texel = vec4(0.0);
+       float v = luminance( texel.xyz );`
     );
     this.composer.addPass(this.bloomPass);
 
@@ -101,7 +112,7 @@ export class SkyEngine {
     this.controls.dampingFactor = 0.065;
     this.controls.enablePan = false;
     this.controls.minDistance = 1.85;
-    this.controls.maxDistance = 8.6;
+    this.controls.maxDistance = 13.5;
     this.controls.minPolarAngle = Math.PI * 0.16;
     this.controls.maxPolarAngle = Math.PI * 0.54;
     this.controls.rotateSpeed = 0.72;
@@ -145,17 +156,35 @@ export class SkyEngine {
 
   public setPhotoMode(enabled: boolean): void {
     this.photoMode = enabled;
-    this.focusCamera(this.lastFocus, this.lastCharHeight);
+    this.focusCamera(this.lastFocus, this.lastCharHeight, this.anchor);
+  }
+
+  public focusNestEdit(sidebarVisible = true): void {
+    const isDesktopSidebar = sidebarVisible && window.innerWidth > 900;
+    const xShift = isDesktopSidebar ? 0.65 : 0;
+    this.camStartPos.copy(this.camera.position);
+    this.camStartTarget.copy(this.controls.target);
+    this.camEndPos.set(xShift, 6.15, 7.55);
+    this.camEndTarget.set(xShift, 0.55, -0.35);
+    this.camAnimProgress = 0;
+    this.cameraAnimActive = true;
   }
 
   public followDisplacement(deltaPos: THREE.Vector3): void {
     if (deltaPos.lengthSq() < 1e-8) return;
-    this.cameraAnimActive = false;
+    if (this.cameraAnimActive) {
+      this.camStartPos.add(deltaPos);
+      this.camEndPos.add(deltaPos);
+      this.camStartTarget.add(deltaPos);
+      this.camEndTarget.add(deltaPos);
+    }
     this.camera.position.add(deltaPos);
     this.controls.target.add(deltaPos);
+    this.anchor.add(deltaPos);
   }
 
   public focusCamera(focus: CameraFocus, characterHeight = 1.0, anchor?: THREE.Vector3): void {
+    if (anchor) this.anchor.copy(anchor);
     this.lastFocus = focus;
     this.lastCharHeight = characterHeight;
     const h = characterHeight;
@@ -165,6 +194,11 @@ export class SkyEngine {
     // Offset target slightly toward the right sidebar on desktop so the character is visually
     // centered in the unobstructed left viewport; dead-center in Photo Mode!
     const isDesktopSidebar = !this.photoMode && window.innerWidth > 900;
+    // Keep the dye target above the bottom wardrobe on narrow screens.
+    const bottomPanel = !this.photoMode && !isDesktopSidebar;
+    const {clientWidth:w,clientHeight:vh} = this.container;
+    if (bottomPanel) this.camera.setViewOffset(w,vh,0,vh*0.19,w,vh);
+    else this.camera.clearViewOffset();
     const xShift = isDesktopSidebar ? 0.52 : 0;
     const xShiftBack = isDesktopSidebar ? -0.52 : 0;
     const xShiftHead = isDesktopSidebar ? 0.30 : 0;
@@ -183,12 +217,13 @@ export class SkyEngine {
         target: new THREE.Vector3(ax + xShiftBack, 1.04 * h, az),
       },
       wide: {
-        pos: new THREE.Vector3(ax + 0.95 + xShift * 1.25, 1.85, az + 6.25),
+        pos: new THREE.Vector3(ax + 0.95 + xShift * 1.25, 2.15, az + 8.8),
         target: new THREE.Vector3(ax + xShift * 1.25, 1.05 * h, az),
       },
     };
 
     const preset = presets[focus];
+    if (bottomPanel) preset.pos.sub(preset.target).multiplyScalar(1.5).add(preset.target);
     this.camStartPos.copy(this.camera.position);
     this.camStartTarget.copy(this.controls.target);
     this.camEndPos.copy(preset.pos);
@@ -350,6 +385,7 @@ export class SkyEngine {
     this.renderer.setSize(width, height);
     this.composer.setSize(width, height);
     this.bloomPass.setSize(width, height);
+    this.focusCamera(this.lastFocus,this.lastCharHeight,this.anchor);
   };
 
   public dispose(): void {

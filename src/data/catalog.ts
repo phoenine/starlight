@@ -1,63 +1,10 @@
 import {
-  AccessoryId,
-  AvatarId,
-  CapeId,
   CatalogItem,
-  HairId,
-  MaskId,
-  OutfitId,
-  SavedLook,
+  EmoteCatalogItem,
+  GaitId,
   SceneId,
   StanceId,
-  WardrobeState,
 } from '../types/wardrobe';
-
-export const AVATARS: CatalogItem<AvatarId>[] = [
-  {
-    id: 'rigged-skykid',
-    name: '骨骼精雕光之子',
-    subtitle: '混元3D四边面素体 · 绑骨换装 · WASD跑跳',
-    tag: '可跑跳',
-    swatch: ['#343b52', '#ffe49e'],
-    glbUrl: '/models/sky_rigged_wardrobe.glb',
-  },
-  {
-    id: 'sculpted-traveler',
-    name: '红袍旅人光崽',
-    subtitle: '混元3D一体精雕 · 经典红橙暖袍',
-    tag: '精模',
-    swatch: ['#d96941', '#f3ede5'],
-    glbUrl: '/models/sky_traveler.glb',
-  },
-  {
-    id: 'sky-kid',
-    name: '经典光之子',
-    subtitle: '温润剪影 · 全槽位自由换装',
-    tag: '经典',
-    swatch: ['#353a4d', '#ffe7a6'],
-  },
-  {
-    id: 'spirit',
-    name: '星灵先祖',
-    subtitle: '半透星辉 · 灵体微光',
-    tag: '限定',
-    swatch: ['#59b8ff', '#d6f5ff'],
-  },
-  {
-    id: 'frost',
-    name: '雪灵旅人',
-    subtitle: '瓷白肌理 · 冰蓝星瞳',
-    tag: '纯净',
-    swatch: ['#dce7f4', '#8fe8ff'],
-  },
-  {
-    id: 'shadow',
-    name: '暗影行者',
-    subtitle: '黑曜微芒 · 琥珀流光',
-    tag: '酷炫',
-    swatch: ['#1e1a2b', '#ffab5e'],
-  },
-];
 
 export const HEIGHT_PRESETS: { label: string; value: number; desc: string }[] = [
   { label: '矮人', value: 0.72, desc: '超萌小矮人' },
@@ -75,104 +22,65 @@ export const STANCES: CatalogItem<StanceId>[] = [
   { id: 'pray', name: '祈愿星光', subtitle: '轻捧心火的治愈姿态' },
 ];
 
-export const CAPES: CatalogItem<CapeId>[] = [
-  {
-    id: 'none',
-    name: '无斗篷',
-    subtitle: '展示完整素体与衣袍轮廓',
-    tag: '纯净',
-    swatch: ['#4d5266', '#2e3345'],
-  },
-  {
-    id: 'classic',
-    name: '旅人斗篷',
-    subtitle: '经典垂坠剪裁与五星光翼纹',
-    tag: '经典',
-    swatch: ['#d97b4c', '#ffe49e'],
-    defaultCapeColor: '#d97b4c',
-    defaultTrimColor: '#ffe49e',
-  },
-  {
-    id: 'white-gold',
-    name: '白金华彩',
-    subtitle: '纯白织锦与华丽金边滚纹',
-    tag: '热门',
-    swatch: ['#f5f1e8', '#ffd873'],
-    defaultCapeColor: '#f5f1e8',
-    defaultTrimColor: '#ffd873',
-  },
-  {
-    id: 'butterfly',
-    name: '蝶翼花瓣',
-    subtitle: '分叉蝶翅造型，轻盈灵动',
-    tag: '灵动',
-    swatch: ['#f5b461', '#fff3c4'],
-    defaultCapeColor: '#f5b461',
-    defaultTrimColor: '#fff3c4',
-  },
-  {
-    id: 'bat',
-    name: '暗夜蝙蝠',
-    subtitle: '尖锐锯齿下摆与立领设计',
-    tag: '暗黑',
-    swatch: ['#242033', '#b86bff'],
-    defaultCapeColor: '#242033',
-    defaultTrimColor: '#b86bff',
-  },
-  {
-    id: 'sakura',
-    name: '樱花流苏',
-    subtitle: '层叠柔粉花瓣与暖白边饰',
-    tag: '治愈',
-    swatch: ['#f2a7bc', '#ffeaf2'],
-    defaultCapeColor: '#f2a7bc',
-    defaultTrimColor: '#ffeaf2',
-  },
-  {
-    id: 'starlight',
-    name: '星河薄纱',
-    subtitle: '半透明深空织纱与点点星辰',
-    tag: '梦幻',
-    swatch: ['#2d4282', '#9be4ff'],
-    defaultCapeColor: '#2d4282',
-    defaultTrimColor: '#9be4ff',
-  },
+export const DEFAULT_GAIT: GaitId = 'walk-brisk';
+
+export const GAIT_CATEGORIES = ['日常行走', '跑步冲刺', '特殊步态', '侧移后退'] as const;
+
+export const GAITS: {
+  id: GaitId;
+  category: typeof GAIT_CATEGORIES[number];
+  name: string;
+  subtitle: string;
+  clipName?: string;
+  groundStart?: number;
+  facingOffset?: number;
+  speed: number;
+  timeScale: number;
+}[] = [
+  { id: 'walk-brisk', category: '日常行走', name: '轻快漫步', subtitle: '默认步态，步伐轻盈', clipName: 'WalkBrisk', speed: 1.55, timeScale: 1.05 },
+  { id: 'walk', category: '日常行走', name: '散步', subtitle: '自然轻松的旅人步态', clipName: 'Walk', speed: 1.24, timeScale: 1.25 },
+  { id: 'walk-weary', category: '特殊步态', name: '疲惫缓步', subtitle: '失意疲倦的慢步', clipName: 'WalkWeary', speed: 0.94, timeScale: 1.0 },
+  { id: 'walk-native', category: '日常行走', name: '原生行走', subtitle: '保留动画包原本的手臂和斗篷姿势', groundStart: 1160, speed: 1.42, timeScale: 1 },
+  { id: 'walk-arms', category: '日常行走', name: '抬臂迈步', subtitle: '微抬双臂向前迈步', groundStart: 1180, speed: 1.38, timeScale: 1 },
+  { id: 'stagger', category: '特殊步态', name: '蹒跚前行', subtitle: '步幅不均的蹒跚步伐', groundStart: 920, speed: 1.04, timeScale: 0.72 },
+  { id: 'stoop', category: '特殊步态', name: '弯腰前行', subtitle: '压低身体向前走', groundStart: 980, speed: 1.2, timeScale: 0.8 },
+  { id: 'jog', category: '跑步冲刺', name: '小步快跑', subtitle: '小步幅快节奏跑动', groundStart: 66, speed: 1.8, timeScale: 1.05 },
+  { id: 'jog-open', category: '跑步冲刺', name: '展臂小跑', subtitle: '张开双臂轻松小跑', groundStart: 260, speed: 2.55, timeScale: 1 },
+  { id: 'run', category: '跑步冲刺', name: '奔跑', subtitle: '舒展流畅的小跑姿态', clipName: 'Run', groundStart: 240, speed: 4.1, timeScale: 1.12 },
+  { id: 'sprint', category: '跑步冲刺', name: '疾跑冲刺', subtitle: '全速向前冲刺', clipName: 'Sprint', groundStart: 26, speed: 5.35, timeScale: 1.05 },
+  { id: 'dash', category: '跑步冲刺', name: '俯身冲刺', subtitle: '身体前倾，大步冲刺', groundStart: 680, speed: 5.35, timeScale: 0.84 },
+  { id: 'strafe-left', category: '侧移后退', name: '向左侧移', subtitle: '左肩朝向移动方向', groundStart: 300, facingOffset: -Math.PI / 2, speed: 1.85, timeScale: 1 },
+  { id: 'strafe-right', category: '侧移后退', name: '向右侧移', subtitle: '右肩朝向移动方向', groundStart: 320, facingOffset: Math.PI / 2, speed: 1.85, timeScale: 1 },
+  { id: 'jog-back', category: '侧移后退', name: '后退小跑', subtitle: '背向移动方向小跑', groundStart: 340, facingOffset: Math.PI, speed: 1.7, timeScale: 0.93 },
 ];
 
-export const HAIRS: CatalogItem<HairId>[] = [
-  { id: 'mushroom', name: '经典平菇', subtitle: '清爽饱满的少年蘑菇头', tag: '百搭', swatch: ['#f0ede7', '#d8d2c7'] },
-  { id: 'white-bird', name: '白鸟双翼', subtitle: '向两侧飞扬的羽翼发簇', tag: '人气', swatch: ['#f7f5f0', '#e0d9cc'] },
-  { id: 'dragon-bone', name: '龙骨高马尾', subtitle: '凌厉飘逸的高束长马尾', tag: '帅气', swatch: ['#eeeae4', '#cfc8bc'] },
-  { id: 'twin-buns', name: '软萌双丸子', subtitle: '元气对称双髻与细碎刘海', tag: '可爱', swatch: ['#f3eee8', '#dfd4c7'] },
-  { id: 'bamboo-hat', name: '隐士斗笠', subtitle: '古风竹编箬笠与飘逸丝带', tag: '古风', swatch: ['#d2b382', '#8f6b43'] },
-  { id: 'long-flow', name: '精灵长发', subtitle: '温柔垂落肩后的柔顺长发', tag: '优雅', swatch: ['#f5f2ed', '#dad3c8'] },
-  { id: 'fluffy-hood', name: '绒毛耳帽', subtitle: '毛绒尖耳暖帽与柔软绒球', tag: '软萌', swatch: ['#ebe5dc', '#c6b4a2'] },
-];
+export const EMOTES: EmoteCatalogItem[] = [
+  // 光遇社交动作 (KayKit 重定向)
+  { id: 'sit-floor', name: '席地而坐', subtitle: '安静盘坐于地面休息', clipName: 'SitFloor', category: 'social', loop: true, source: 'KayKit', swatch: ['#6882b8', '#ffe4a3'] },
+  { id: 'lie-down', name: '躺地小憩', subtitle: '惬意侧躺看星星', clipName: 'LieDown', category: 'social', loop: true, source: 'KayKit', swatch: ['#5578a6', '#d8e9ff'] },
+  { id: 'cast-light', name: '高举心火', subtitle: '向上举起希望之光', clipName: 'CastLight', category: 'social', loop: false, source: 'KayKit', swatch: ['#f5b95b', '#fff5cc'] },
+  { id: 'interact', name: '先祖交互', subtitle: '伸手触碰光之回忆', clipName: 'Interact', category: 'social', loop: false, source: 'KayKit', swatch: ['#7ec8e3', '#fff0b3'] },
+  { id: 'pick-up', name: '拾取烛火', subtitle: '俯身轻拾地面微光', clipName: 'PickUp', category: 'social', loop: false, source: 'KayKit', swatch: ['#e89c5e', '#ffe49e'] },
+  { id: 'startled', name: '受惊吓跳', subtitle: '被吓到后仰一跳', clipName: 'Startled', category: 'social', loop: false, source: 'KayKit', swatch: ['#c7697a', '#ffd4dc'] },
+  { id: 'faint', name: '摔倒装死', subtitle: '向后仰倒保持躺平', clipName: 'Faint', category: 'social', loop: false, clampHold: true, source: 'KayKit', swatch: ['#5a5f78', '#b8c4e0'] },
 
-export const MASKS: CatalogItem<MaskId>[] = [
-  { id: 'classic-white', name: '初遇白面具', subtitle: '极简温润象牙白面具', tag: '经典', swatch: ['#f0ebe1', '#ffe8a8'] },
-  { id: 'black-face', name: '黑脸面具', subtitle: '深邃黑曜基底与星辉双眸', tag: '热门', swatch: ['#1c1d26', '#fff2c2'] },
-  { id: 'fox', name: '灵狐面具', subtitle: '朱红纹饰与尖耳狐面', tag: '国风', swatch: ['#f4efe6', '#d9534f'] },
-  { id: 'chibi', name: '矮人圆面具', subtitle: '粉嫩腮红与圆润亮眼', tag: '萌系', swatch: ['#f2ebe2', '#f79fb0'] },
-  { id: 'ancient-gold', name: '远古金纹', subtitle: '额间星菱与金色圣纹', tag: '圣洁', swatch: ['#e6dfd3', '#f5c75d'] },
-  { id: 'butterfly', name: '蝶翼假面', subtitle: '轻盈蝶翼轮廓半面罩', tag: '优雅', swatch: ['#3c4166', '#9ce6ff'] },
-];
+  // 情绪与姿态 (Moveset Free)
+  { id: 'heart-hands', name: '双手比心', subtitle: '在头顶比出暖心爱意', clipName: 'HeartHands', category: 'emote', loop: true, source: 'Moveset', swatch: ['#f28aa8', '#ffe6ef'] },
+  { id: 'peace-sign', name: '比耶拍照', subtitle: '元气举手摆出剪刀手', clipName: 'PeaceSign', category: 'emote', loop: true, source: 'Moveset', swatch: ['#f7c663', '#fff4cc'] },
+  { id: 'cheer', name: '欢呼喝彩', subtitle: '握拳挥舞开心庆祝', clipName: 'Cheer', category: 'emote', loop: true, source: 'Moveset', swatch: ['#ff9d66', '#ffe4a3'] },
+  { id: 'flex', name: '展示力量', subtitle: '经典加油猛男动作', clipName: 'Flex', category: 'emote', loop: true, source: 'Moveset', swatch: ['#72a6d4', '#e0f0ff'] },
+  { id: 'dab', name: '搞怪摆姿', subtitle: '酷炫趣味定格动作', clipName: 'Dab', category: 'emote', loop: true, source: 'Moveset', swatch: ['#8f73d9', '#e5d4ff'] },
+  { id: 'crouch', name: '蹲下躲藏', subtitle: '悄悄蹲低身形躲猫猫', clipName: 'Crouch', category: 'emote', loop: true, source: 'Moveset', swatch: ['#5d7873', '#c9f2e6'] },
+  { id: 'crawl', name: '爬行前行', subtitle: '贴地匍匐捉迷藏', clipName: 'Crawl', category: 'emote', loop: true, source: 'Moveset', swatch: ['#6f6680', '#ddd4eb'] },
+  { id: 'fall', name: '失重坠落', subtitle: '空中手脚挥舞下落感', clipName: 'Fall', category: 'emote', loop: true, source: 'Moveset', swatch: ['#4871a8', '#bae4ff'] },
 
-export const OUTFITS: CatalogItem<OutfitId>[] = [
-  { id: 'traveler', name: '旅人连体衣', subtitle: '简约修身剪裁与腰间束带', tag: '经典', swatch: ['#4a5166', '#d9c5a0'] },
-  { id: 'knight-pants', name: '音韵武士裤', subtitle: '蓬松灯笼裤型与利落绑腿', tag: '神裤', swatch: ['#3a4459', '#e8d5b0'] },
-  { id: 'overalls', name: '筑巢背带裤', subtitle: '少年感背带裤与温暖内搭', tag: '可爱', swatch: ['#5f768c', '#f0e6d8'] },
-  { id: 'star-robe', name: '星辰长袍', subtitle: '垂坠礼服长摆与星芒金纹', tag: '华丽', swatch: ['#3b3659', '#f7d883'] },
-  { id: 'winter-boots', name: '寒冬毛靴装', subtitle: '软糯毛领上衣与暖绒短靴', tag: '冬日', swatch: ['#7d5c58', '#f2ece4'] },
-];
-
-export const ACCESSORIES: CatalogItem<AccessoryId>[] = [
-  { id: 'none', name: '无配饰', subtitle: '保留纯粹剪影之美', swatch: ['#4a4e5c', '#2c303d'] },
-  { id: 'antlers', name: '圣光鹿角', subtitle: '晶莹微光的神鹿枝角', tag: '梦幻', swatch: ['#ffe8b8', '#fff7e0'] },
-  { id: 'flower-crown', name: '浮光花环', subtitle: '轻柔花瓣与微光花蕾环饰', tag: '治愈', swatch: ['#f5a9c0', '#fff0b3'] },
-  { id: 'scarf', name: '星尘围巾', subtitle: '温暖飘逸的颈间星光围巾', tag: '百搭', swatch: ['#e8c68b', '#fff0cc'] },
-  { id: 'harp', name: '天籁竖琴', subtitle: '背负式鎏金月牙琴与光弦', tag: '乐器', swatch: ['#f0c869', '#fff4cc'] },
-  { id: 'lantern-staff', name: '纸灯长杖', subtitle: '随身微晃的温暖发光提灯', tag: '氛围', swatch: ['#8a5e3c', '#ffcf70'] },
+  // 舞蹈动作 (Moveset Free)
+  { id: 'dance-sway', name: '轻柔摇摆', subtitle: '随风轻晃的治愈舞步', clipName: 'DanceSway', category: 'dance', loop: true, source: 'Moveset', swatch: ['#f2a7bc', '#fff0f5'] },
+  { id: 'dance-slow', name: '舒缓慢舞', subtitle: '优雅舒缓的星光慢舞', clipName: 'DanceSlow', category: 'dance', loop: true, source: 'Moveset', swatch: ['#7982c9', '#dfe2ff'] },
+  { id: 'dance-clap', name: '拍手欢舞', subtitle: '举手打节拍快乐蹦跳', clipName: 'DanceClap', category: 'dance', loop: true, source: 'Moveset', swatch: ['#f5b461', '#fff3c4'] },
+  { id: 'dance-disco', name: '迪斯科舞', subtitle: '复古指针律动派对', clipName: 'DanceDisco', category: 'dance', loop: true, source: 'Moveset', swatch: ['#a36be0', '#f0c4ff'] },
+  { id: 'dance-bounce', name: '律动蹦跳', subtitle: '充满活力的节奏晃动', clipName: 'DanceBounce', category: 'dance', loop: true, source: 'Moveset', swatch: ['#52b59b', '#c4ffed'] },
+  { id: 'dance-twist', name: '扭扭舞', subtitle: '俏皮复古扭腰摇摆', clipName: 'DanceTwist', category: 'dance', loop: true, source: 'Moveset', swatch: ['#e87b64', '#ffd8cc'] },
 ];
 
 export const SCENES: CatalogItem<SceneId>[] = [
@@ -211,209 +119,11 @@ export const SCENES: CatalogItem<SceneId>[] = [
     tag: '神秘',
     swatch: ['#171a42', '#ffd87a'],
   },
-];
-
-export const DYE_PALETTE = {
-  capePrimary: [
-    '#d97b4c', // 旅人暖橘
-    '#f5f1e8', // 白金象牙
-    '#242033', // 暗夜黑曜
-    '#f2a7bc', // 樱花柔粉
-    '#3d6fb8', // 晴空蔚蓝
-    '#3d8f7e', // 雨林青碧
-    '#8f4d63', // 暮色酒红
-    '#6652a8', // 禁阁星紫
-    '#e8b954', // 霞谷鎏金
-  ],
-  capeTrim: [
-    '#ffe49e', // 晨光暖金
-    '#ffffff', // 纯白星芒
-    '#9be4ff', // 冰晶天蓝
-    '#ffb8d1', // 樱雾浅粉
-    '#c89eff', // 紫罗兰光
-    '#88f5d6', // 荧光薄荷
-    '#ff9b6a', // 晚霞余晖
-  ],
-  outfitPrimary: [
-    '#4a5166', // 经典石板灰
-    '#2e3242', // 深邃墨蓝
-    '#e8e1d5', // 象牙米白
-    '#6d586e', // 灰紫绒布
-    '#4d695e', // 森野苍绿
-    '#80564b', // 暖棕旅人
-    '#3c5778', // 靛蓝织锦
-  ],
-  lightAccent: [
-    '#ffe7a6', // 经典光之暖金
-    '#9ae8ff', // 星灵冰蓝
-    '#ffb8d6', // 樱粉微光
-    '#9effd7', // 荧光翠绿
-    '#d5b0ff', // 秘境星紫
-    '#ffaa6e', // 落日余光
-  ],
-};
-
-export const DEFAULT_STATE: WardrobeState = {
-  avatar: 'rigged-skykid',
-  height: 1.0,
-  stance: 'relaxed',
-  cape: 'white-gold',
-  hair: 'white-bird',
-  mask: 'classic-white',
-  outfit: 'knight-pants',
-  accessory: 'none',
-  scene: 'home',
-  dyes: {
-    capePrimary: '#f5f1e8',
-    capeTrim: '#ffd873',
-    outfitPrimary: '#3e475c',
-    lightAccent: '#ffe7a6',
-  },
-};
-
-export const BUILTIN_PRESETS: SavedLook[] = [
   {
-    id: 'builtin-rigged-whitebird',
-    name: '骨骼精雕 · 白鸟武士',
-    subtitle: '全套混元3D精模（白鸟+白金斗篷+武士裤）可跑跳',
-    builtin: true,
-    createdAt: 0,
-    state: {
-      avatar: 'rigged-skykid',
-      height: 1.0,
-      stance: 'relaxed',
-      cape: 'white-gold',
-      hair: 'white-bird',
-      mask: 'classic-white',
-      outfit: 'knight-pants',
-      accessory: 'none',
-      scene: 'home',
-      dyes: {
-        capePrimary: '#f5f1e8',
-        capeTrim: '#ffd873',
-        outfitPrimary: '#3e475c',
-        lightAccent: '#ffe7a6',
-      },
-    },
-  },
-  {
-    id: 'builtin-rigged-prairie',
-    name: '云野跑跳 · 鹿角武士',
-    subtitle: '骨骼精雕 + 音韵武士裤 + 圣光鹿角 + 竖琴',
-    builtin: true,
-    createdAt: 1,
-    state: {
-      avatar: 'rigged-skykid',
-      height: 0.96,
-      stance: 'sassy',
-      cape: 'none',
-      hair: 'white-bird',
-      mask: 'classic-white',
-      outfit: 'knight-pants',
-      accessory: 'harp',
-      scene: 'prairie',
-      dyes: {
-        capePrimary: '#f5f1e8',
-        capeTrim: '#ffd873',
-        outfitPrimary: '#3e475c',
-        lightAccent: '#ffe8a8',
-      },
-    },
-  },
-  {
-    id: 'builtin-dragon-veteran',
-    name: '盐系龙骨大佬',
-    subtitle: '龙骨 + 黑脸 + 暗夜蝙蝠 + 1号高个',
-    builtin: true,
-    createdAt: 1,
-    state: {
-      avatar: 'shadow',
-      height: 1.22,
-      stance: 'confident',
-      cape: 'bat',
-      hair: 'dragon-bone',
-      mask: 'black-face',
-      outfit: 'knight-pants',
-      accessory: 'scarf',
-      scene: 'valley',
-      dyes: {
-        capePrimary: '#242033',
-        capeTrim: '#ffbe73',
-        outfitPrimary: '#2d3140',
-        lightAccent: '#ffcf85',
-      },
-    },
-  },
-  {
-    id: 'builtin-sakura-chibi',
-    name: '软萌樱花矮人',
-    subtitle: '双丸子 + 矮人面具 + 樱花斗篷 + 花环',
-    builtin: true,
-    createdAt: 2,
-    state: {
-      avatar: 'sky-kid',
-      height: 0.72,
-      stance: 'sassy',
-      cape: 'sakura',
-      hair: 'twin-buns',
-      mask: 'chibi',
-      outfit: 'overalls',
-      accessory: 'flower-crown',
-      scene: 'prairie',
-      dyes: {
-        capePrimary: '#f2a7bc',
-        capeTrim: '#fff0f5',
-        outfitPrimary: '#6b7e96',
-        lightAccent: '#ffd4e5',
-      },
-    },
-  },
-  {
-    id: 'builtin-vault-spirit',
-    name: '禁阁星灵先祖',
-    subtitle: '星灵体 + 隐士斗笠 + 星河斗篷 + 提灯',
-    builtin: true,
-    createdAt: 3,
-    state: {
-      avatar: 'spirit',
-      height: 1.12,
-      stance: 'scholar',
-      cape: 'starlight',
-      hair: 'bamboo-hat',
-      mask: 'ancient-gold',
-      outfit: 'star-robe',
-      accessory: 'lantern-staff',
-      scene: 'vault',
-      dyes: {
-        capePrimary: '#2b407d',
-        capeTrim: '#9be4ff',
-        outfitPrimary: '#363b66',
-        lightAccent: '#9ae8ff',
-      },
-    },
-  },
-  {
-    id: 'builtin-forest-fox',
-    name: '雨林灵狐旅人',
-    subtitle: '白鸟 + 灵狐面具 + 蝶翼斗篷 + 竖琴',
-    builtin: true,
-    createdAt: 4,
-    state: {
-      avatar: 'frost',
-      height: 0.96,
-      stance: 'pray',
-      cape: 'butterfly',
-      hair: 'white-bird',
-      mask: 'fox',
-      outfit: 'winter-boots',
-      accessory: 'harp',
-      scene: 'forest',
-      dyes: {
-        capePrimary: '#3f8f83',
-        capeTrim: '#a8ffe8',
-        outfitPrimary: '#384c59',
-        lightAccent: '#8ff7df',
-      },
-    },
+    id: 'nest',
+    name: '筑巢 · 暖光小屋',
+    subtitle: '云端石木居所，自由摆放家具与灯光',
+    tag: '可布置',
+    swatch: ['#4b3c5e', '#ffd494'],
   },
 ];

@@ -109,3 +109,17 @@ Square canvas. Full-body 3D stylized character base avatar inspired by a Frost W
 ```text
 Square canvas. Full-body 3D stylized character base avatar inspired by a Shadow Wanderer (暗影行者) in "Sky: Children of the Light". STRICT perfectly symmetrical front-facing A-Pose (arms straight angled downward-outward at 40 degrees with wide gap from torso, legs straight and slightly apart). Bald smooth rounded head (NO hair, NO cape, NO accessories), cute ~4.8-head Sky youth proportions. Deep matte obsidian-violet stylized body (#1f1b2e) with subtle warm antique-gold geometric trim lines, sleek obsidian faceplate with vivid warm amber-gold glowing oval eyes, dark obsidian fitted base tunic with golden ember diamond chest emblem, and pointed obsidian boots. Uniform medium blue-gray background (#8f9aa8), even shadowless studio lighting so dark silhouette contours remain crisp, NO cast shadow, NO particles, NO text.
 ```
+
+---
+
+## 五、斗篷类重新建模规范（重要：前短后长 + 侧开露臂）
+
+> **踩坑总结**：早期斗篷参考图画成了“前后等长的钟罩式长披风”，导致混元生成的 3D 模型把角色手臂、袖口与裤装全部罩死在里面。后续生成任何新斗篷（或重绘旧斗篷）时，**必须明确要求「前短后长 + 侧肩高拱露臂」**：
+> - **正面短前襟（Front Short Mantle）**：领口收拢 + 菱形/花朵衣扣，正面两片小前襟仅垂至胸口/腰带上方即止；
+> - **两侧露臂拱口（Open Arm Cutout）**：两侧在肩头高度向上拱起并向后掠去，彻底避开大臂与短袖；
+> - **背面长后摆（Long Back Cloak）**：后摆自然垂坠至大腿/膝盖位置，正面透过短前襟下方可见温暖的背面内衬。
+
+### 通用光遇斗篷正交提示词模板（可直接替换材质/花纹）
+```text
+Square canvas. Single isolated 3D cape garment inspired by "Sky: Children of the Light". EXACTLY STRAIGHT ON FRONT ORTHOGRAPHIC, zero yaw/pitch/roll, 100% PERFECT MIRROR SYMMETRY, floating on an invisible torso (NO head, NO arms, NO mannequin). CRITICAL HIGH-LOW SILHOUETTE: VERY SHORT scalloped front chest capelet/mantle fastened at the collar with a golden diamond clasp ending high above the waist (only ~32% of back length), wide high-arched open shoulder/arm cutouts curving cleanly back behind the shoulders so both arms are 100% exposed, and a LONG graceful flowing back cloak hanging down behind the legs with warm inner lining clearly visible behind the short front flaps. Stylized smooth low-poly hand-painted 3D game-art aesthetic, matte cloth finish, uniform medium blue-gray background (#8f9aa8), soft diffuse studio light, NO cast shadow, NO text.
+```

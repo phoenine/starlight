@@ -70,115 +70,6 @@ export function createSkyMaterial(options: RimMaterialOptions): THREE.MeshStanda
   return mat;
 }
 
-export interface CapeShaderUniforms {
-  uTime: { value: number };
-  uWindStrength: { value: number };
-  uRimColor: { value: THREE.Color };
-  uRimPower: { value: number };
-  uRimStrength: { value: number };
-  uStarry: { value: number };
-  uTrimColor: { value: THREE.Color };
-}
-
-/**
- * Cape material with gentle vertex wind billow + Fresnel glow + optional starry twinkle.
- * Cape meshes are authored with collar at y = 0 and hem down to y ≈ -0.95.
- */
-export function createCapeMaterial(options: {
-  color: THREE.ColorRepresentation;
-  rimColor: THREE.ColorRepresentation;
-  trimColor: THREE.ColorRepresentation;
-  transparent?: boolean;
-  opacity?: number;
-  starry?: boolean;
-  windStrength?: number;
-}): THREE.MeshStandardMaterial {
-  const mat = new THREE.MeshStandardMaterial({
-    color: options.color,
-    roughness: 0.62,
-    metalness: 0.08,
-    side: THREE.DoubleSide,
-    transparent: options.transparent ?? false,
-    opacity: options.opacity ?? 1,
-  });
-
-  const uniforms: CapeShaderUniforms = {
-    uTime: { value: 0 },
-    uWindStrength: { value: options.windStrength ?? 1.0 },
-    uRimColor: { value: new THREE.Color(options.rimColor) },
-    uRimPower: { value: 2.2 },
-    uRimStrength: { value: options.starry ? 0.65 : 0.45 },
-    uStarry: { value: options.starry ? 1.0 : 0.0 },
-    uTrimColor: { value: new THREE.Color(options.trimColor) },
-  };
-
-  mat.userData.capeUniforms = uniforms;
-  mat.customProgramCacheKey = () => 'sky-cape-wind-v1';
-
-  mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        uniform float uTime;
-        uniform float uWindStrength;
-        varying vec3 vLocalPos;`
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        vLocalPos = position;
-        float hemWeight = smoothstep(-0.08, -0.95, position.y);
-        float waveA = sin(uTime * 2.1 + position.x * 4.5 + position.y * 3.0);
-        float waveB = cos(uTime * 1.45 - position.z * 3.8 + position.y * 2.4);
-        transformed.z -= (0.042 * waveA + 0.024 * waveB) * hemWeight * uWindStrength;
-        transformed.x += (0.018 * waveB) * hemWeight * uWindStrength;
-        transformed.y += 0.01 * sin(uTime * 1.8 + position.x * 3.0) * hemWeight * uWindStrength;`
-      );
-
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        uniform float uTime;
-        uniform vec3 uRimColor;
-        uniform float uRimPower;
-        uniform float uRimStrength;
-        uniform float uStarry;
-        uniform vec3 uTrimColor;
-        varying vec3 vLocalPos;
-
-        float capeHash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-        }`
-      )
-      .replace(
-        '#include <tonemapping_fragment>',
-        `vec3 capeViewDir = normalize(vViewPosition);
-        float capeFresnel = pow(1.0 - clamp(abs(dot(normalize(normal), capeViewDir)), 0.0, 1.0), uRimPower);
-        float hemGlow = smoothstep(-0.62, -0.95, vLocalPos.y) * 0.22;
-        gl_FragColor.rgb += uRimColor * capeFresnel * uRimStrength;
-        gl_FragColor.rgb += uTrimColor * hemGlow;
-        if (uStarry > 0.5) {
-          vec2 st = floor(vec2(vLocalPos.x * 16.0, vLocalPos.y * 16.0));
-          vec2 f = fract(vec2(vLocalPos.x * 16.0, vLocalPos.y * 16.0)) - 0.5;
-          float r = capeHash(st);
-          if (r > 0.84) {
-            float d = length(f);
-            float twinkle = 0.55 + 0.45 * sin(uTime * 3.2 + r * 40.0);
-            float star = smoothstep(0.24, 0.02, d) * twinkle;
-            gl_FragColor.rgb += uTrimColor * star * 1.9;
-          }
-        }
-        #include <tonemapping_fragment>`
-      );
-  };
-
-  return mat;
-}
-
 /**
  * Pure glowing accent material tuned to trigger UnrealBloomPass selectively.
  */
@@ -195,6 +86,23 @@ export function createGlowMaterial(
     opacity,
     side: THREE.DoubleSide,
   });
+}
+
+// Let free-flying lights disappear well before the near plane clips them.
+// In a perspective view gl_FragCoord.w is the reciprocal of view depth.
+export function createAirborneGlow(color: THREE.ColorRepresentation, intensity: number) {
+  const mat = createGlowMaterial(color, intensity);
+  mat.transparent = true;
+  mat.depthWrite = false;
+  mat.forceSinglePass = true;
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+       diffuseColor.a *= smoothstep(1.0, 2.2, 1.0 / gl_FragCoord.w);`
+    );
+  };
+  return mat;
 }
 
 /**
@@ -245,11 +153,11 @@ export function enhanceGlbSkyMaterial(
 /**
  * Stylized wind-swept grass shader for Daylight Prairie (InstancedMesh).
  */
-export function createStylizedGrassMaterial(): {
+export function createStylizedGrassMaterial(tint: THREE.Color): {
   material: THREE.ShaderMaterial;
   uniforms: { uTime: { value: number } };
 } {
-  const uniforms = { uTime: { value: 0 } };
+  const uniforms = { uTime: { value: 0 }, uLightTint: { value: tint } };
   const material = new THREE.ShaderMaterial({
     uniforms,
     side: THREE.DoubleSide,
@@ -270,6 +178,7 @@ export function createStylizedGrassMaterial(): {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform vec3 uLightTint;
       varying float vHeight;
       varying float vWave;
       void main() {
@@ -279,7 +188,7 @@ export function createStylizedGrassMaterial(): {
         vec3 col = mix(rootCol, midCol, smoothstep(0.0, 0.6, vHeight));
         col = mix(col, tipCol, smoothstep(0.55, 1.0, vHeight));
         col += vec3(0.08, 0.10, 0.04) * vWave * vHeight;
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(col * uLightTint, 1.0);
       }
     `,
   });
@@ -290,6 +199,7 @@ export function createStylizedGrassMaterial(): {
  * Stylized subsurface-scattering (SSS) billowing cloud shader for Prairie & Home.
  */
 export function createStylizedCloudMaterial(
+  tint: THREE.Color,
   baseColor: THREE.ColorRepresentation = '#fff9f2',
   shadowColor: THREE.ColorRepresentation = '#a8c6e8',
   sunRimColor: THREE.ColorRepresentation = '#fff1c9',
@@ -297,6 +207,7 @@ export function createStylizedCloudMaterial(
 ): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
+      uLightTint: { value: tint },
       uBaseColor: { value: new THREE.Color(baseColor) },
       uShadowColor: { value: new THREE.Color(shadowColor) },
       uSunRimColor: { value: new THREE.Color(sunRimColor) },
@@ -313,6 +224,7 @@ export function createStylizedCloudMaterial(
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform vec3 uLightTint;
       uniform vec3 uBaseColor;
       uniform vec3 uShadowColor;
       uniform vec3 uSunRimColor;
@@ -327,10 +239,10 @@ export function createStylizedCloudMaterial(
         float wrap = clamp((dot(n, l) + 0.55) / 1.55, 0.0, 1.0);
         vec3 col = mix(uShadowColor, uBaseColor, smoothstep(0.0, 1.0, wrap));
         // Forward-scattered golden/warm rim glow
-        float fresnel = pow(1.0 - max(dot(n, v), 0.0), 2.2);
+        float fresnel = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.2);
         float sunGlow = pow(max(dot(-v, l), 0.0), 3.0) * 0.5 + 0.5;
         col += uSunRimColor * fresnel * sunGlow * 0.48;
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(col * uLightTint, 1.0);
       }
     `,
   });
@@ -493,6 +405,7 @@ export interface WaterUniforms {
  * so both live character reflections AND gentle Sky ripples/sun sparkles shine together!
  */
 export function createMirrorWaterMaterial(options: {
+  tint: THREE.Color;
   deepColor: THREE.ColorRepresentation;
   shallowColor: THREE.ColorRepresentation;
   reflectionColor: THREE.ColorRepresentation;
@@ -515,6 +428,7 @@ export function createMirrorWaterMaterial(options: {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       ...(uniforms as unknown as Record<string, THREE.IUniform>),
+      uLightTint: { value: options.tint },
       uBaseOpacity: { value: baseOpacity },
     },
     transparent: true,
@@ -535,6 +449,7 @@ export function createMirrorWaterMaterial(options: {
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform float uRippleScale;
+      uniform vec3 uLightTint;
       uniform float uBaseOpacity;
 
       varying vec3 vWorldPos;
@@ -554,7 +469,7 @@ export function createMirrorWaterMaterial(options: {
           (r1 - 0.5) * 0.08 * uRippleScale
         ));
 
-        float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 2.5);
+        float fresnel = pow(1.0 - clamp(dot(n, viewDir), 0.0, 1.0), 2.5);
         vec3 baseWater = mix(uShallowColor, uDeepColor, smoothstep(2.0, 22.0, dist));
         vec3 col = mix(baseWater, uReflectionColor, clamp(fresnel * 0.72 + 0.12, 0.0, 0.85));
 
@@ -572,7 +487,7 @@ export function createMirrorWaterMaterial(options: {
         float innerClarity = mix(uBaseOpacity * 0.72, uBaseOpacity * 1.25, smoothstep(2.5, 16.0, dist));
         float alpha = clamp(innerClarity + spec * 0.35 + shoreRing * 0.25, 0.0, 0.94);
         alpha *= smoothstep(56.0, 22.0, dist);
-        gl_FragColor = vec4(col, alpha);
+        gl_FragColor = vec4(col * uLightTint, alpha);
       }
     `,
   });

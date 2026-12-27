@@ -1,0 +1,20 @@
+Quaternius — Stylized Nature MegaKit, Standard FREE edition
+Source: https://quaternius.com/packs/stylizednaturemegakit.html
+Download page: https://quaternius.itch.io/stylized-nature-megakit
+
+This is the standard FREE version of the Stylized Nature MegaKit, which only
+contains a portion of the models (68/116). The full edition is available from
+https://quaternius.com.
+
+License: CC0 1.0 Universal (CC0 1.0)
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Models by Quaternius.
+https://www.patreon.com/quaternius
+
+Local modifications:
+- selected models repacked from glTF + external resources into single GLBs
+- textures resized from 2K/4K sources to 512 px and embedded as WebP
+- TwistedTree leaf colour changed from autumn red to jade for the forest scene
+See docs/asset-credits.md for the exact models and source archive checksum.
