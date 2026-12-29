@@ -96,6 +96,94 @@ update(0.8, [0, 0, -1]);
 assert.ok(character.root.position.x < -2.99, 'tangential slide should not get stuck on the collider');
 console.info('round furniture collider: stop and tangential slide verified');
 
+// A character can jump onto the real tables, stand still and walk off.
+// Releasing the movement key just past the support margin must not leave
+// the character embedded in the wider side collider on landing.
+for (const realm of ['prairie', 'vault']) {
+  const stone = getStoneFurnitureObstacles(realm);
+  const table = stone.find((obstacle) => obstacle.radius === 1);
+  assert.ok(table?.topY, realm + ' stone table');
+  const obstacles = [
+    ...stone,
+    ...getKenneyDecorObstacles(realm),
+    ...getExtraDecorObstacles(realm),
+  ];
+  for (const height of [0.72, 1, 1.24]) {
+    for (const fps of [30, 60, 120]) {
+      const label = realm + ' table ' + height + ' @ ' + fps + ' FPS';
+      const flyer = new CharacterController({ group: new THREE.Group(), update() {} }, motion);
+      flyer.setArenaRadius(radii[realms.indexOf(realm)]);
+      flyer.setObstacles(obstacles);
+      flyer.applyState({ height, stance: 'relaxed', gait: 'walk-brisk' });
+      flyer.resetPosition(table.x - table.radius - 0.29, table.z);
+      let t = 0;
+      const tick = (dir) => flyer.update(++t / fps, 1 / fps, dir);
+      const forward = new THREE.Vector3(1, 0, 0);
+      const back = new THREE.Vector3(-1, 0, 0);
+      const distance = () => Math.hypot(flyer.root.position.x - table.x, flyer.root.position.z - table.z);
+      // Let the selected height settle before applying the same jump input.
+      for (let i = 0; i < 2 * fps; i++) tick();
+      flyer.triggerJump();
+      let landed = false;
+      for (let i = 0; i < fps; i++) {
+        tick(forward);
+        if (flyer.root.position.y === table.topY && flyer.getGroundHeight() === table.topY) {
+          landed = true;
+          break;
+        }
+      }
+      assert.ok(landed, label + ' lands on top');
+      const onTable = flyer.root.position.clone();
+      for (let i = 0; i < fps / 2; i++) tick();
+      assert.ok(flyer.root.position.distanceTo(onTable) < 1e-8, label + ' stays on top');
+      // Walk just past the support edge, then stop before falling clear of the side collider.
+      let frames = 0;
+      while (distance() <= table.radius + 0.12 + 1e-8 && frames++ < 3 * fps) tick(back);
+      assert.ok(distance() > table.radius + 0.12 && distance() < table.radius + 0.28,
+        label + ' released inside body clearance band');
+      for (let i = 0; i < fps; i++) {
+        tick();
+        if (flyer.root.position.y < table.topY - 0.08) {
+          assert.ok(distance() >= table.radius + 0.28 - 1e-5,
+            label + ' falling foot intersects side collider at ' + distance().toFixed(5) + ' m');
+        }
+      }
+      assert.equal(flyer.root.position.y, 0, label + ' lands on floor');
+      assert.equal(flyer.getGroundHeight(), 0, label + ' ground height resets');
+    }
+  }
+}
+console.info('real realm tables: land, stay and release-at-edge walk-off across 18 height/FPS cases');
+
+// An oriented rectangular furniture top uses the same edge margin and side
+// clearance. Test the side resolver with no movement while falling from it.
+{
+  const rotY = Math.PI / 5;
+  const axis = new THREE.Vector3(Math.cos(rotY), 0, -Math.sin(rotY));
+  const box = { x: 0, z: 0, radius: 1, topY: 0.78, halfW: 0.62, halfD: 0.45, rotY };
+  const flyer = new CharacterController({ group: new THREE.Group(), update() {} }, motion);
+  flyer.setArenaRadius(20);
+  flyer.setObstacles([box]);
+  flyer.applyState({ height: 1, stance: 'relaxed', gait: 'walk-brisk' });
+  flyer.resetPosition(axis.x * 0.91, axis.z * 0.91);
+  const tick = (dir) => flyer.update(0, 1 / 60, dir);
+  const along = () => flyer.root.position.dot(axis);
+  flyer.triggerJump();
+  for (let i = 0; i < 60 && flyer.root.position.y !== box.topY; i++) tick(axis.clone().negate());
+  assert.equal(flyer.root.position.y, box.topY, 'rotated box landing');
+  for (let i = 0; i < 30; i++) tick();
+  for (let i = 0; i < 180 && along() <= box.halfW + 0.12 + 1e-8; i++) tick(axis);
+  assert.ok(along() > box.halfW + 0.12 && along() < box.halfW + 0.28, 'rotated box release band');
+  for (let i = 0; i < 60; i++) {
+    tick();
+    if (flyer.root.position.y < box.topY - 0.08) {
+      assert.ok(along() >= box.halfW + 0.28 - 1e-5, 'rotated box side penetration');
+    }
+  }
+  assert.equal(flyer.root.position.y, 0, 'rotated box walk-off lands on floor');
+}
+console.info('oriented box top: release-at-edge walk-off');
+
 // No furniture/shrine collider may cover either initial spawn.
 for (const [index, realm] of realms.entries()) {
   const obstacles = [

@@ -532,11 +532,16 @@ export class CharacterController {
         this.velocityY = 0;
         this.flight = 1;
         this.isGrounded = true;
-        this.onJumpDust?.(this.root.position.clone());
       } else {
         // Map vertical velocity cleanly to normalized jump animation progress [0..1]
         this.flight = THREE.MathUtils.clamp(0.5 - this.velocityY / (2 * JUMP_VELOCITY), 0.04, 0.96);
       }
+
+      // Descending below a standable surface can re-enable its side
+      // collider even without a movement key (e.g. release at a table edge).
+      // Resolve after landing clamp so a valid tabletop landing stays on top.
+      if (this.root.position.y < prevY) this.resolveObstacleOverlap();
+      if (this.isGrounded) this.onJumpDust?.(this.root.position.clone());
     }
 
     const emote = EMOTES.find(e => e.id === this.activeEmote);
